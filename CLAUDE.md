@@ -4,6 +4,23 @@ This repo is a small Go HTTP service deployed by Argo CD to the owner's Oracle k
 You work through GitHub only: you push a branch, a PR is opened for you, CI runs, and an independent
 reviewer (another agent, `kiu-homie-reviewer`) decides. You never deploy anything.
 
+## This app: Hand Playground (static hand-tracking web app)
+- The product is the web page in `web/` (`index.html`, `style.css`, `app.js`, `gestures.js`, `sim.js`, `layout.js`),
+  embedded into the binary and served by `web.go`. The Go side only serves files, `/healthz` and `/version`: the
+  "handlers return JSON" rule below applies to those two.
+- `web/vendor/` is not in git: the `Dockerfile` downloads MediaPipe Tasks Vision and the hand landmarker model,
+  pinned by SHA-256. Do not commit those files, do not change the pinned versions or checksums, and do not load
+  scripts, models or fonts from another origin.
+- The camera image must never leave the browser: no upload, no recording, no frame sent to any server or API.
+- Plain browser JavaScript modules, no build step, no framework, no new libraries. Keep it working in Chrome on a
+  laptop and on an Android phone (portrait and landscape), by hand gesture, by touch and by mouse, and keep the
+  `?sim=1` scripted-hands mode working. Colours stay in the custom properties at the top of `style.css`.
+- Gesture logic lives in `web/gestures.js` without DOM access; a change there comes with a case in
+  `test/gestures.test.mjs` (`node --test test/`, run it if Node is available). CI has no JavaScript runner: a change
+  to `web/` must keep `go test ./...` green (it checks the page, the files it loads and the vendor paths) and must
+  say in the PR how it was checked, and that real-camera behaviour was not.
+- A new file type under `web/` needs an entry in `contentTypes` in `web.go`, or it is not served.
+
 ## Build & test (run all of these before you finish)
 - `gofmt -l .` must print nothing (run `gofmt -w .` to fix)
 - `go vet ./...`
